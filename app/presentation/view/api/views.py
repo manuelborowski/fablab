@@ -1,7 +1,8 @@
 from flask import request
 from . import api
 from app.application import  user as muser, visitor as mvisitor
-from app import flask_app
+from app import flask_app, log
+from app.private_access import get_client_ip, is_access_allowed
 import json
 from functools import wraps
 
@@ -9,6 +10,10 @@ from functools import wraps
 def key_required(func):
     @wraps(func)
     def decorator(*args, **kwargs):
+        # from a public ip address, only logged in users with the remote-flag set have access to the api
+        if not is_access_allowed():
+            log.error(f"API, access from public ip address not allowed, from {get_client_ip()}, URI {request.path}")
+            return json.dumps({"status": False, "data": "No access to the API from a public ip address"})
         if request.values:
             api_key = request.values["api_key"]
         else:

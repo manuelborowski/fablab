@@ -3,6 +3,7 @@ from flask_login import UserMixin
 from flask_login import current_user
 from app import db, log
 import sys
+from sqlalchemy import false
 from sqlalchemy_serializer import SerializerMixin
 
 class User(UserMixin, db.Model, SerializerMixin):
@@ -45,6 +46,8 @@ class User(UserMixin, db.Model, SerializerMixin):
     level = db.Column(db.Integer)
     user_type = db.Column(db.String(256))
     last_login = db.Column(db.DateTime())
+    # if set, the user may access the site from a public ip address
+    remote = db.Column(db.Boolean, nullable=False, default=False, server_default=false())
 
     @property
     def is_local(self):
@@ -83,7 +86,7 @@ class User(UserMixin, db.Model, SerializerMixin):
         if self.password_hash:
             return check_password_hash(self.password_hash, password)
         else:
-            return True
+            return False
 
     def __repr__(self):
         return '<User: {}>'.format(self.username)
@@ -96,6 +99,7 @@ class User(UserMixin, db.Model, SerializerMixin):
                 'first_name': self.first_name,
                 'last_name': self.last_name,
                 'level': User.LEVEL.i2s(self.level), 'user_type': self.user_type, 'last_login': self.last_login,
+                'remote': self.remote,
                 'chbx': ''}
 
 
